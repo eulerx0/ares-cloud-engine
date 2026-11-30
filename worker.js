@@ -15,6 +15,7 @@ const {
     processSpeedtest
 } = require('./lib/processors');
 const { processWhiteboardRender } = require('./lib/whiteboardRunner');
+const { processTorrentToTgCloud } = require('./lib/tgCloudRunner');
 const {
     normalizeMasterKey,
     isEncryptedFile,
@@ -321,6 +322,10 @@ async function executeJob(rawJob, assets) {
                 break;
             case 'whiteboard_render':
                 result = await processWhiteboardRender(job, localInPath, onProgress);
+                break;
+            case 'torrent_tgcloud':
+            case 'url_tgcloud':
+                result = await processTorrentToTgCloud(job, localInPath, onProgress);
                 break;
             default:
                 throw new Error(`Unknown action: ${job.action}`);
