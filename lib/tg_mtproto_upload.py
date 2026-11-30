@@ -14,6 +14,10 @@ import subprocess
 import sys
 import time
 
+# Ensure an active event loop exists prior to importing Pyrogram on Python 3.12+/3.14+
+_MAIN_LOOP = asyncio.new_event_loop()
+asyncio.set_event_loop(_MAIN_LOOP)
+
 import pyrogram.utils
 # Support large negative 64-bit Telegram channel IDs
 pyrogram.utils.MIN_CHANNEL_ID = -1009999999999999
@@ -282,7 +286,7 @@ def main():
     if args.cmd == 'inspect':
         print(json.dumps(inspect_torrent(args.torrent), ensure_ascii=False))
     elif args.cmd == 'upload':
-        asyncio.run(upload_batch(args.manifest))
+        _MAIN_LOOP.run_until_complete(upload_batch(args.manifest))
 
 
 if __name__ == '__main__':
