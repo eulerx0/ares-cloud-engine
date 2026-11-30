@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "axios": "^1.7.7",
+    "playwright-core": "^1.49.0",
     "yt-search": "^2.11.1"
   }
 }

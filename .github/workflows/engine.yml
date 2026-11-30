@@ -32,7 +32,22 @@ jobs:
           node-version: '22'
 
       - name: 📦 Install Node Dependencies
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
         run: npm install --no-audit --no-fund
+
+      - name: 🌐 Verify Chrome/Chromium for Whiteboard Render
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "CHROME_BIN=$(command -v google-chrome)" >> $GITHUB_ENV
+            google-chrome --version
+          elif command -v chromium >/dev/null 2>&1; then
+            echo "CHROME_BIN=$(command -v chromium)" >> $GITHUB_ENV
+            chromium --version
+          else
+            echo "Installing Playwright Chromium fallback..."
+            npx playwright-core install chromium
+          fi
 
       - name: ⚡ Restore Media Tools Cache (FFmpeg, yt-dlp, Fonts)
         id: cache-tools

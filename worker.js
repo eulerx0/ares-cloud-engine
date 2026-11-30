@@ -14,6 +14,7 @@ const {
     processAudioMerge,
     processSpeedtest
 } = require('./lib/processors');
+const { processWhiteboardRender } = require('./lib/whiteboardRunner');
 const {
     normalizeMasterKey,
     isEncryptedFile,
@@ -318,6 +319,9 @@ async function executeJob(rawJob, assets) {
             case 'speedtest':
                 result = await processSpeedtest(job, onProgress);
                 break;
+            case 'whiteboard_render':
+                result = await processWhiteboardRender(job, localInPath, onProgress);
+                break;
             default:
                 throw new Error(`Unknown action: ${job.action}`);
         }
@@ -326,7 +330,8 @@ async function executeJob(rawJob, assets) {
             throw new Error('Processor finished without producing an output file.');
         }
 
-        busState.jobs[jobId].stage = HAS_CRYPTO
+        const useCrypto = HAS_CRYPTO && !job.noEncrypt;
+        busState.jobs[jobId].stage = useCrypto
             ? '🔐 Encrypting (AES-256-GCM) & uploading result to bus...'
             : '☁️ Uploading finished result to transfer bus...';
         busState.jobs[jobId].percent = 99;
@@ -336,7 +341,7 @@ async function executeJob(rawJob, assets) {
         let uploadSourcePath = result.outputPath;
         let outAssetName = `out_${jobId}${outExt}`;
 
-        if (HAS_CRYPTO) {
+        if (useCrypto) {
             encryptedOutPath = `${result.outputPath}.enc`;
             await encryptFile(result.outputPath, encryptedOutPath, CRYPTO_KEY);
             uploadSourcePath = encryptedOutPath;
@@ -357,11 +362,11 @@ async function executeJob(rawJob, assets) {
             action: job.action,
             stage: '✅ Completed! Ready for instant download.',
             percent: 100,
-            encrypted: HAS_CRYPTO,
+            encrypted: useCrypto,
             outputAssetId: uploadedAsset.id,
             outputAssetName: outAssetName,
             outputSize: plainSize,
-            ...(HAS_CRYPTO
+            ...(useCrypto
                 ? { encResult: encryptJson({ id: jobId, ...sensitiveResultMeta }, CRYPTO_KEY) }
                 : sensitiveResultMeta),
             updatedAt: Date.now()
